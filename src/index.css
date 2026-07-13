@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: 'Noto Sans Devanagari', 'Mangal', 'Nirmala UI', sans-serif;
+  color: #1f2937;
+  background-color: #fffbeb;
+}
