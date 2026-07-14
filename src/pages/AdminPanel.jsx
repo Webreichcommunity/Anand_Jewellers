@@ -311,7 +311,7 @@ const AdminPanel = () => {
 
     if (!unlocked) {
         return (
-            <AdminShell title={shopSettings.shopName || 'Rajeshwar Jewellers'} subtitle="Admin Rate Management">
+            <AdminShell title={shopSettings.shopName || 'Anand Jewellers'} subtitle="Admin Rate Management">
                 <PasswordGate onUnlock={() => setUnlocked(true)} />
                 <WebreichBranding />
             </AdminShell>
@@ -320,7 +320,7 @@ const AdminPanel = () => {
 
     if (loading) {
         return (
-            <AdminShell title={shopSettings.shopName || 'Rajeshwar Jewellers'} subtitle="Admin Rate Management">
+            <AdminShell title={shopSettings.shopName || 'Anand Jewellers'} subtitle="Admin Rate Management">
                 <div className="min-h-[50vh] flex items-center justify-center">Loading...</div>
             </AdminShell>
         );
@@ -328,7 +328,7 @@ const AdminPanel = () => {
 
     return (
         <AdminShell
-            title={shopSettings.shopName || 'श्री राजेश्वर ज्वेलर्स'}
+            title={shopSettings.shopName || 'Anand Jewellers'}
             subtitle="Admin Rate Management"
             actions={
                 <button onClick={handlePrint} title="Print" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
@@ -365,7 +365,7 @@ const AdminPanel = () => {
                     <h2 className="text-lg font-semibold mb-4">Main Settings</h2>
                     <div className="grid md:grid-cols-3 gap-4">
                         <div>
-                            <label className="block text-sm font-medium mb-1">24K 100% Hallmark Coin (0% making)</label>
+                            <label className="block text-sm font-medium mb-1">Main Rate</label>
                             <input
                                 type="number"
                                 value={coinInput}

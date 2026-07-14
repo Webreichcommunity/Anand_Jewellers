@@ -111,6 +111,7 @@ const toNumber = (value, fallback = 0) => {
 };
 
 export const roundRate = (value) => Math.max(0, Math.round(toNumber(value, 0)));
+const roundSigned = (value) => Math.round(toNumber(value, 0));
 
 export const sortMetalsByFlow = (metals) => {
   const indexMap = new Map(METAL_FLOW_ORDER.map((id, idx) => [id, idx]));
@@ -126,8 +127,10 @@ const computeAutoSellRate = (metal, coinRate) => {
   if (metal.baseType === 'anchor') return roundRate(coinRate);
 
   if (metal.baseType === 'formula') {
-    const p = Math.max(0, toNumber(metal.comparePercentVsCoin, 0));
-    return roundRate(coinRate / (1 + p / 100));
+    const percentDiff = toNumber(metal.comparePercentVsCoin, 0);
+    const multiplier = 1 + percentDiff / 100;
+    if (multiplier <= 0) return 0;
+    return roundRate(coinRate / multiplier);
   }
 
   if (metal.baseType === 'manual') {
@@ -159,7 +162,7 @@ export const calculateMetals = (metals, settings) => {
     const makingAmount = roundRate((sellRate * makingPercent) / 100);
     const subtotal = roundRate(sellRate + makingAmount);
     const finalRate = roundRate(subtotal + (subtotal * toNumber(metal.gst, 0)) / 100);
-    const differenceFromCoin = roundRate(coinRate - sellRate);
+    const differenceFromCoin = roundSigned(coinRate - sellRate);
     const percentVsCoin = sellRate > 0 ? Number(((differenceFromCoin / sellRate) * 100).toFixed(2)) : 0;
 
     return {
