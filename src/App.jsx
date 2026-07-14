@@ -11,12 +11,14 @@ import CalculatorResult from './pages/CalculatorResult';
 import PrintEntries from './pages/PrintEntries';
 import ProtectedRoute from './components/ProtectedRoute';
 import RegisterAdmin from './pages/RegisterAdmin';
+import PwaManifest from './components/PwaManifest';
 import './App.css';
 
 function App() {
   return (
     <Router>
       <AuthProvider>
+        <PwaManifest />
         {/* <Navbar /> */}
         <Routes>
           <Route path="/" element={<UserView />} />
