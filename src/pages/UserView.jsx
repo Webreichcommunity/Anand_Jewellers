@@ -9,7 +9,7 @@ const DEFAULT_SHOP = {
     shopName: 'आनंद ज्वेलर्स',
     tagline: 'सोने म्हणजे आनंद ज्वेलर्स',
     headerTickerText: 'आनंद ज्वेलर्स  |  सोने म्हणजे आनंद ज्वेलर्स',
-    logoUrl: 'https://www.webreich.in/logo.png',
+    logoUrl: '/logo.png',
     phone: '917248926499',
     whatsappNumber: '919822566499',
     address: 'श्री शनी मंदिरा समोर, गांधी रोड अकोला.',
