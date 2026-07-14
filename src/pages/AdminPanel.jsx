@@ -53,7 +53,7 @@ const PasswordGate = ({ onUnlock }) => {
 
     const submitPassword = (event) => {
         event.preventDefault();
-        if (password === 'admin123') {
+        if (password === 'mani$24') {
             setError('');
             onUnlock();
             return;
