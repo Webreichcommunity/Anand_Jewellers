@@ -4,6 +4,12 @@ import { ArrowLeft, Download, Printer, RotateCcw, Share2, X } from 'lucide-react
 import AdminShell from '../components/AdminShell';
 import WebreichBranding from '../components/WebreichBranding';
 import { savePrintEntry } from '../utils/printEntries';
+import {
+  disconnectThermalPrinter,
+  isBluetoothThermalPrintSupported,
+  isThermalPrinterConnected,
+  printThermalReceipt,
+} from '../utils/thermalPrinter';
 
 const DEFAULT_SHOP = {
   shopName: 'Rajeshwar Jewellers',
@@ -215,6 +221,27 @@ const buildPrintRows = (result, isSell) => {
   return rows;
 };
 
+const buildThermalReceiptRows = (result, isSell) => {
+  const rows = makeShareRows(result, isSell).slice(1);
+  return rows.map(([label, value], index) => {
+    const strong = isSell
+      ? index === 2 || index === rows.length - 3 || index === rows.length - 1
+      : index === rows.length - 1;
+    return {
+      label,
+      value,
+      strong,
+      divider: strong,
+    };
+  });
+};
+
+const getThermalPrinterErrorMessage = (error) => {
+  if (error?.name === 'NotFoundError') return 'Printer selection was cancelled.';
+  if (error?.name === 'NetworkError') return 'Printer connection failed. Keep Bluetooth on and printer near this device.';
+  return error?.message || 'Thermal print failed. Please check the printer and try again.';
+};
+
 const buildEstimatePrintHtml = ({ entry, result, isSell, shop }) => {
   const rows = buildPrintRows(result, isSell);
   const printTitle = isSell ? getRateDisplayName(result) : 'ESTIMATE MODE ANDAJ';
@@ -350,6 +377,8 @@ const CalculatorResult = ({ type }) => {
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [printForm, setPrintForm] = useState({ customerName: '', phone: '', address: '' });
   const [printError, setPrintError] = useState('');
+  const [isThermalPrinting, setIsThermalPrinting] = useState(false);
+  const [printerConnected, setPrinterConnected] = useState(() => isThermalPrinterConnected());
 
   const themeStyle = { background: `linear-gradient(135deg, ${shop.primaryColor}, ${shop.secondaryColor})` };
   const title = isSell ? 'विक्री ब्रेकडाउन' : 'खरेदी ब्रेकडाउन';
@@ -384,6 +413,14 @@ const CalculatorResult = ({ type }) => {
     updateDateTime();
 
     const timer = setInterval(updateDateTime, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPrinterConnected(isThermalPrinterConnected());
+    }, 1000);
 
     return () => clearInterval(timer);
   }, []);
@@ -513,7 +550,22 @@ const CalculatorResult = ({ type }) => {
     setPrintError('');
   };
 
-  const handlePrintSubmit = (event) => {
+  const openBrowserPrintWindow = (entry) => {
+    const printWindow = window.open('', '_blank', 'width=1000,height=700');
+    if (!printWindow) return false;
+    printWindow.document.open();
+    printWindow.document.write(buildEstimatePrintHtml({ entry, result, isSell, shop }));
+    printWindow.document.close();
+    return true;
+  };
+
+  const handleDisconnectPrinter = () => {
+    disconnectThermalPrinter();
+    setPrinterConnected(false);
+    setPrintError('Printer disconnected.');
+  };
+
+  const handlePrintSubmit = async (event) => {
     event.preventDefault();
     const customerName = printForm.customerName.trim();
     const phone = printForm.phone.replace(/\D/g, '');
@@ -538,16 +590,38 @@ const CalculatorResult = ({ type }) => {
       result,
     });
 
-    const printWindow = window.open('', '_blank', 'width=1000,height=700');
-    if (!printWindow) {
-      setPrintError('Popup block झाला आहे. कृपया browser मध्ये popup allow करा.');
+    if (!isBluetoothThermalPrintSupported()) {
+      if (!openBrowserPrintWindow(entry)) {
+        setPrintError('Bluetooth print is not supported in this browser and popup print was blocked.');
+        return;
+      }
+      setPrintForm({ customerName: '', phone: '', address: '' });
+      closePrintModal();
       return;
     }
-    printWindow.document.open();
-    printWindow.document.write(buildEstimatePrintHtml({ entry, result, isSell, shop }));
-    printWindow.document.close();
-    setPrintForm({ customerName: '', phone: '', address: '' });
-    closePrintModal();
+
+    setIsThermalPrinting(true);
+    setPrintError('');
+    try {
+      await printThermalReceipt({
+        shopName: shop.shopName || 'Rajeshwar Jewellers',
+        title: estimateHeading,
+        dateText: currentDateTime || formatDate(entry.createdAt),
+        customerName,
+        phone,
+        address: printForm.address.trim(),
+        rows: buildThermalReceiptRows(result, isSell),
+      });
+      setPrinterConnected(isThermalPrinterConnected());
+      setPrintForm({ customerName: '', phone: '', address: '' });
+      closePrintModal();
+    } catch (error) {
+      console.error(error);
+      setPrinterConnected(isThermalPrinterConnected());
+      setPrintError(getThermalPrinterErrorMessage(error));
+    } finally {
+      setIsThermalPrinting(false);
+    }
   };
 
   return (
@@ -722,10 +796,24 @@ const CalculatorResult = ({ type }) => {
                   placeholder="ऐच्छिक"
                 />
               </label>
+              <div className="rounded-lg border bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                {printerConnected
+                  ? 'Bluetooth printer connected. It will stay connected until you disconnect.'
+                  : 'On print, select the Shreyansh 588 Bluetooth printer once. Next prints reuse the same connection.'}
+              </div>
+              {printerConnected && (
+                <button
+                  type="button"
+                  onClick={handleDisconnectPrinter}
+                  className="w-full rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 font-bold text-red-700 hover:bg-red-100"
+                >
+                  Disconnect Printer
+                </button>
+              )}
               {printError && <p className="text-sm text-red-600">{printError}</p>}
-              <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 font-bold text-white hover:bg-gray-800">
+              <button type="submit" disabled={isThermalPrinting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 font-bold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-500">
                 <Printer className="h-4 w-4" />
-                सेव्ह करून प्रिंट करा
+                {isThermalPrinting ? 'Printing...' : 'सेव्ह करून प्रिंट करा'}
               </button>
             </div>
           </form>
