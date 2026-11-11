@@ -196,6 +196,7 @@ const UserView = () => {
     const [metals, setMetals] = useState([]);
     const [shop, setShop] = useState(DEFAULT_SHOP);
     const [lastUpdate, setLastUpdate] = useState(null);
+    const [hidePurchaseRate, setHidePurchaseRate] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
@@ -238,7 +239,9 @@ const UserView = () => {
                     const data = snap.data();
                     const visible = sortMetalsByFlow((data.metals || []).filter((m) => m.visible !== false));
                     setMetals(visible);
+                    setHidePurchaseRate(data.hidePurchaseRate === true);
                     localStorage.setItem('rates_cache', JSON.stringify(visible));
+                    localStorage.setItem('hide_purchase_rate_cache', String(data.hidePurchaseRate === true));
                     const d = data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date();
                     setLastUpdate(d);
                     localStorage.setItem('rates_cache_time', d.toISOString());
@@ -249,6 +252,7 @@ const UserView = () => {
             (e) => {
                 const cached = localStorage.getItem('rates_cache');
                 if (cached) setMetals(JSON.parse(cached));
+                setHidePurchaseRate(localStorage.getItem('hide_purchase_rate_cache') === 'true');
                 const t = localStorage.getItem('rates_cache_time');
                 if (t) setLastUpdate(new Date(t));
                 setError(`दर वाचताना अडचण: ${e.code || e.message}`);
@@ -330,15 +334,23 @@ const UserView = () => {
 
         metals.forEach((m) => {
             lines.push(`•*${m.name}*`);
-            lines.push(`  विक्री(नवीन): ₹${formatInr(m.sellRate)}`);
-            lines.push(`  खरेदी(मोड): ₹${formatInr(m.purchaseRate)}`);
+            lines.push(
+                hidePurchaseRate
+                    ? `  विक्री(नवीन) 1 ग्रॅम: ₹${formatInr(m.sellRate)}`
+                    : `  विक्री(नवीन): ₹${formatInr(m.sellRate)}`,
+            );
+            lines.push(
+                hidePurchaseRate
+                    ? `  विक्री(नवीन) 10 ग्रॅम: ₹${formatInr(toNum(m.sellRate) * 10)}`
+                    : `  खरेदी(मोड): ₹${formatInr(m.purchaseRate)}`,
+            );
             lines.push('');
         });
 
         lines.push(`*रेट बोर्ड लिंक:* ${rateBoardLink}`);
 
         return lines.join('\n');
-    }, [metals, shop]);
+    }, [hidePurchaseRate, metals, shop]);
 
     const headerStyle = useMemo(
         () => ({
@@ -595,8 +607,8 @@ const UserView = () => {
             ctx.textAlign = 'left';
             ctx.fillText('सोने व चांदी चे भाव', c1, y + 44);
             ctx.textAlign = 'center';
-            ctx.fillText('विक्री(नवीन)', c2, y + 44);
-            ctx.fillText('खरेदी(मोड)', c3, y + 44);
+            ctx.fillText(hidePurchaseRate ? 'विक्री(नवीन) 1 ग्रॅम' : 'विक्री(नवीन)', c2, y + 44);
+            ctx.fillText(hidePurchaseRate ? 'विक्री(नवीन) 10 ग्रॅम' : 'खरेदी(मोड)', c3, y + 44);
             y += tableHeadHeight;
 
             // Table rows
@@ -630,9 +642,13 @@ const UserView = () => {
                 ctx.fillStyle = '#059669';
                 ctx.fillText(`${formatInr(row.metal.sellRate)}`, c2, y + row.rowHeight / 2 + 12);
 
-                // Buy rate
-                ctx.fillStyle = '#D97706';
-                ctx.fillText(`${formatInr(row.metal.purchaseRate)}`, c3, y + row.rowHeight / 2 + 12);
+                // Purchase rate, or the 10 gram selling rate when purchase rates are hidden.
+                ctx.fillStyle = hidePurchaseRate ? '#059669' : '#D97706';
+                ctx.fillText(
+                    `${formatInr(hidePurchaseRate ? toNum(row.metal.sellRate) * 10 : row.metal.purchaseRate)}`,
+                    c3,
+                    y + row.rowHeight / 2 + 12,
+                );
 
                 y += row.rowHeight;
             });
@@ -695,7 +711,7 @@ const UserView = () => {
 
             <header className="text-white shadow-lg relative" style={headerStyle}>
                 <div className="overflow-hidden border-b border-white/15 bg-black/15 py-1.5 backdrop-blur-sm md:py-2">
-                    <div className="ticker-track-left-to-right inline-flex items-center gap-4 whitespace-nowrap px-4 text-sm font-semibold md:text-xl">
+                    <div className="ticker-track-right-to-left inline-flex items-center gap-4 whitespace-nowrap px-4 text-sm font-semibold md:text-xl">
                         <strong className="text-white">{shop.headerTickerText || `${shop.shopName}  |  ${shop.tagline}`}</strong>
                         <span className="inline-flex items-center gap-2 rounded-full border border-green-300/40 bg-green-400/20 px-3 py-1 text-xs font-bold text-green-100 md:text-sm">
                             <span className="relative flex h-2.5 w-2.5">
@@ -805,7 +821,9 @@ const UserView = () => {
                             <tr>
                                 <th className="text-left px-3 md:px-8 py-4 md:py-8 md:text-[2.4rem]">सोने व चांदी चे भाव</th>
                                 <th className="text-right px-3 md:px-8 py-4 md:py-8 md:text-[2.4rem]">विक्री (नवीन)</th>
-                                <th className="text-right px-3 md:px-8 py-4 md:py-8 md:text-[2.4rem]">खरेदी (मोड)</th>
+                                <th className="text-right px-3 md:px-8 py-4 md:py-8 md:text-[2.4rem]">
+                                    {hidePurchaseRate ? 'विक्री (नवीन)/10g' : 'खरेदी (मोड)'}
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -818,10 +836,10 @@ const UserView = () => {
                                             <span>{formatInr(m.sellRate)}</span>
                                         </span>
                                     </td>
-                                    <td className="border-gray-400 border-t-2 px-3 md:px-8 py-2 md:py-3 text-right font-bold text-amber-700 tabular-nums">
+                                    <td className={`border-gray-400 border-t-2 px-3 md:px-8 py-2 md:py-3 text-right font-bold tabular-nums ${hidePurchaseRate ? 'text-emerald-700' : 'text-amber-700'}`}>
                                         <span className="inline-flex items-center justify-end gap-0 md:gap-1 w-full md:text-[3rem] leading-none">
 
-                                            <span>{formatInr(m.purchaseRate)}</span>
+                                            <span>{formatInr(hidePurchaseRate ? toNum(m.sellRate) * 10 : m.purchaseRate)}</span>
                                         </span>
                                     </td>
                                 </tr>

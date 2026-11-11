@@ -7,8 +7,8 @@ body {
     font-style: normal;
 }
 
-.ticker-track-left-to-right {
-    animation: ticker-left-to-right 18s linear infinite;
+.ticker-track-right-to-left {
+    animation: ticker-right-to-left 18s linear infinite;
     will-change: transform;
 }
 
@@ -17,13 +17,13 @@ body {
     will-change: opacity, transform;
 }
 
-@keyframes ticker-left-to-right {
+@keyframes ticker-right-to-left {
     from {
-        transform: translateX(-100%);
+        transform: translateX(100vw);
     }
 
     to {
-        transform: translateX(100vw);
+        transform: translateX(-100%);
     }
 }
 
@@ -40,7 +40,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ticker-track-left-to-right,
+    .ticker-track-right-to-left,
     .rate-rotate-item {
         animation: none;
     }

@@ -103,6 +103,7 @@ export const DEFAULT_RATE_SETTINGS = {
   anchor24CoinRate: 15140,
   purchaseMode: 'fixed',
   purchaseValue: 300,
+  hidePurchaseRate: false,
 };
 
 const toNumber = (value, fallback = 0) => {

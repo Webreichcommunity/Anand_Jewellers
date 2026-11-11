@@ -121,6 +121,7 @@ const AdminPanel = () => {
                             anchor24CoinRate: toNum(data.anchor24CoinRate, DEFAULT_RATE_SETTINGS.anchor24CoinRate),
                             purchaseMode: data.purchaseMode === 'percentage' ? 'percentage' : 'fixed',
                             purchaseValue: toNum(data.purchaseValue, DEFAULT_RATE_SETTINGS.purchaseValue),
+                            hidePurchaseRate: data.hidePurchaseRate === true,
                         };
                         setRateSettings(next);
                         setCoinInput(String(next.anchor24CoinRate));
@@ -171,6 +172,7 @@ const AdminPanel = () => {
                 anchor24CoinRate: toNum(nextRateSettings.anchor24CoinRate, 0),
                 purchaseMode: nextRateSettings.purchaseMode === 'percentage' ? 'percentage' : 'fixed',
                 purchaseValue: toNum(nextRateSettings.purchaseValue, 0),
+                hidePurchaseRate: nextRateSettings.hidePurchaseRate === true,
                 metals: sortMetalsByFlow(calculateMetals(nextMetals, nextRateSettings)),
                 updatedAt: serverTimestamp(),
             });
@@ -363,7 +365,7 @@ const AdminPanel = () => {
 
                 <section className="bg-white rounded-2xl border p-4 md:p-6">
                     <h2 className="text-lg font-semibold mb-4">Main Settings</h2>
-                    <div className="grid md:grid-cols-3 gap-4">
+                    <div className="grid md:grid-cols-4 gap-4">
                         <div>
                             <label className="block text-sm font-medium mb-1">Main Rate</label>
                             <input
@@ -400,6 +402,22 @@ const AdminPanel = () => {
                                 onKeyDown={(e) => e.key === 'Enter' && commitPurchase()}
                                 className="w-full px-3 py-2 border rounded-lg"
                             />
+                        </div>
+                        <div>
+                            <span className="block text-sm font-medium mb-1">User View</span>
+                            <label className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 ${rateSettings.hidePurchaseRate ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-300 bg-white text-gray-700'}`}>
+                                <input
+                                    type="checkbox"
+                                    checked={rateSettings.hidePurchaseRate === true}
+                                    onChange={(e) => {
+                                        const next = { ...rateSettings, hidePurchaseRate: e.target.checked };
+                                        setRateSettings(next);
+                                        saveRates(next, metals);
+                                    }}
+                                    className="h-4 w-4 accent-amber-600"
+                                />
+                                <span className="text-sm font-semibold">मोड भाव लपवा</span>
+                            </label>
                         </div>
                     </div>
                 </section>
